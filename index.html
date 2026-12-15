@@ -101,6 +101,7 @@ details ul{margin-top:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row .btn{flex:1 1 150px}
 .coupon{border:2px dashed var(--ambar);border-radius:8px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px}
+#couponBox{display:none!important}
 .coupon b{font:400 30px var(--f-poster);letter-spacing:.08em;color:var(--ambar)}
 .coupon small{font-size:12px;opacity:.8}
 .stats{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px;font-variant-numeric:tabular-nums}
@@ -199,7 +200,7 @@ details ul{margin-top:8px}
     <div class="coupon" id="couponBox">
       <small id="couponFor">Tu cupón para Muebles Alvero</small>
       <b id="coupon">ALVERO-0000</b>
-      <small>5 % de descuento. Cupón de demostración, sin validez real.</small>
+      
     </div>
     <div><span class="eyebrow">Ranking en este dispositivo</span><ol class="rank" id="rank"></ol></div>
     <div class="row"><button class="btn" id="againBtn">Otra vez</button><button class="btn alt" id="menuBtn">Menú</button></div>
@@ -997,7 +998,7 @@ function finish(ok,why){ st.mode="end"; const m=st.mission; fanfare(ok);
   $("endEyebrow").textContent=m.endless?"Fin del reparto":ok?(m.free?"Paseo completado":"Entrega completada"):"Entrega fallida"; $("endTitle").textContent=m.endless?(st.delivered?(st.delivered===1?"¡1 sofá entregado!":"¡"+st.delivered+" sofás entregados!"):why):ok?m.done:why;
   const rows=[["Tiempo empleado",st.elapsed.toFixed(1).replace(".",",")+" s"]]; if(m.endless) rows.push(["Sofás entregados",String(st.delivered||0)]); else if(!m.free) rows.push([m.meter,Math.round(st.meter)+" %"]); rows.push(["Uvas",st.grapes+" de "+grapes.length],["Pedradas de abuelos",String(st.stonesHit)],["Abuelos que saltaron",String(st.dodged)],["Cojines repartidos",String(st.cushions||0)],["Puntos",String(score)]);
   $("endStats").innerHTML=""; rows.forEach(([a,b])=>{ const s1=document.createElement("span"); s1.textContent=a; const s2=document.createElement("span"); s2.textContent=b; $("endStats").append(s1,s2); });
-  $("couponBox").hidden=!ok||m.free;
+  $("couponBox").hidden=true;
   if(ok&&!m.free){ const ch="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c=""; for(let k=0;k<4;k++) c+=ch[Math.floor(R()*ch.length)]; $("coupon").textContent=m.coupon+"-"+c; $("couponFor").textContent="Cupón para el cliente de Muebles Alvero"; }
   const rk=getRank(m.id); let me=null; if(ok){ me={n:(nameIn.value.trim()||"Repartidor").slice(0,12),s:score,d:Date.now()}; rk.push(me); rk.sort((a,b)=>b.s-a.s); rk.splice(5); store("cintru_rank_"+m.id,JSON.stringify(rk)); }
   const ol=$("rank"); ol.innerHTML=""; if(!rk.length){ const li=document.createElement("li"); li.textContent="Todavía no hay entregas completadas."; ol.appendChild(li); }
