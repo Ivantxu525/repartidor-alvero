@@ -125,7 +125,7 @@ details ul{margin-top:8px}
   <span id="tickerText" hidden></span>
   <div class="tools">
     <button class="tool" id="sndBtn" aria-pressed="true" aria-label="Sonido"><span class="lg">Sonido</span><span class="sh">♪</span></button>
-    <button class="tool" id="radioBtn" hidden aria-pressed="false" aria-label="Radio"></button>
+    <button class="tool" id="radioBtn" aria-pressed="true" aria-label="Música"><span class="lg">Música</span><span class="sh">♫</span></button>
     <button class="tool" id="fxBtn" aria-pressed="true" aria-label="Efectos"><span class="lg">Efectos</span><span class="sh">FX</span></button>
     <button class="tool" id="pauseBtn" aria-label="Pausa"><span class="lg">Pausa</span><span class="sh">II</span></button>
   </div>
@@ -695,7 +695,7 @@ function updatePeople(dt){ const play=st.mode==="play"; recycle(); people.forEac
       if(st.dodgeCd<=0){ st.meter=Math.max(0,st.meter-(st.mission.free?0:1)); st.dodged++; say("¡Cuidado con los abuelos!",1); st.dodgeCd=1.2; } if(p.old){ p.cd=Math.min(p.cd,0.6); p.angry=true; } }
     const fast=Math.abs(st.v)>14&&dv<18, honked=(st.t-hornAt)<0.6&&dv<26;
     if(p.old&&p.cd<=0&&p.throwT<0&&(fast||honked||p.angry)&&dv<30){ p.throwT=0.45; p.angry=false; say3d(p,PHRASES[Math.floor(R()*PHRASES.length)]); } }
-  if(p.throwT>=0){ p.throwT-=dt; if(p.arm) p.arm.rotation.x=-2.6*(1-Math.max(0,p.throwT)/0.45); if(p.throwT<0){ if(play) throwStone(p); p.cd=4+R()*2; if(p.arm) p.arm.rotation.x=0.4; } }
+  if(p.throwT>=0){ p.throwT-=dt; if(p.arm) p.arm.rotation.x=-2.6*(1-Math.max(0,p.throwT)/0.45); if(p.throwT<0){ if(play) throwStone(p); p.cd=(4+R()*2)/0.75; if(p.arm) p.arm.rotation.x=0.4; } }
   else if(p.arm) p.arm.rotation.x*=Math.pow(0.1,dt);
   const hopY=p.hop>0?Math.sin(p.hop/0.45*Math.PI)*0.9:0;
   p.wph+=Math.abs(p.sp)*dt*(p.old?5.5:6.5); const sw=Math.sin(p.wph), amp=p.old?0.35:0.55;
@@ -813,7 +813,7 @@ function audioInit(){ if(AU.ctx){ if(AU.ctx.state==="suspended") AU.ctx.resume()
   const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; AU.noise=nb;
   AU.w=c.createBufferSource(); AU.w.buffer=nb; AU.w.loop=true; AU.wF=c.createBiquadFilter(); AU.wF.type="bandpass"; AU.wF.frequency.value=500; AU.wF.Q.value=0.6;
   AU.wG=c.createGain(); AU.wG.gain.value=0; AU.w.connect(AU.wF); AU.wF.connect(AU.wG); AU.wG.connect(AU.master); AU.w.start();
-  AU.music=c.createGain(); AU.radio=false; AU.music.gain.value=0; AU.music.connect(AU.master); AU.next=c.currentTime+0.1; }
+  AU.music=c.createGain(); AU.radio=store("cintru_music")!=="off"; AU.music.gain.value=AU.radio?0.5:0; AU.music.connect(AU.master); AU.next=c.currentTime+0.1; }
 function tone(f,dur,type,vol,when,dest){ const c=AU.ctx; if(!c) return; const t=when||c.currentTime; const o=c.createOscillator(), g=c.createGain(); o.type=type||"sine"; o.frequency.value=f;
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(dest||AU.master); o.start(t); o.stop(t+dur+0.05); }
 function noiseHit(t,freq,dur,vol,type,dest){ const c=AU.ctx; if(!c) return; const s=c.createBufferSource(); s.buffer=AU.noise; const f=c.createBiquadFilter(); f.type=type||"highpass"; f.frequency.value=freq;
@@ -826,17 +826,22 @@ function fanfare(ok){ if(!AU.ctx) return; const t=AU.ctx.currentTime; (ok?[523,6
 function bell(){ if(!AU.ctx) return; const t=AU.ctx.currentTime; [[196,0.22],[392,0.1],[587,0.05],[784,0.03]].forEach(([f,v])=>tone(f,3,"sine",v,t)); }
 const BASS=[45,45,52,52,50,50,47,47], MEL=[69,72,74,76,74,72,69,67,69,72,76,79,76,74,72,69];
 const midi=n=>440*Math.pow(2,(n-69)/12);
-function radioTick(){ const c=AU.ctx; return; if(!c||!AU.radio) return; const spb=0.21;
-  while(AU.next<c.currentTime+0.15){ if(AU.next<c.currentTime) AU.next=c.currentTime+0.02; const s=AU.step, t=AU.next;
-    if(s%2===0) tone(midi(BASS[(s>>1)%8]),0.36,"triangle",0.1,t,AU.music);
-    if(s%4!==3) tone(midi(MEL[s%16]),0.17,"square",0.022,t,AU.music);
-    noiseHit(t,7000,0.05,s%2?0.025:0.05,"highpass",AU.music); if(s%8===4) noiseHit(t,900,0.14,0.08,"bandpass",AU.music);
+// música de fondo: pop animado y rápido (F–G–Em–Am), sintetizado
+const MCH=[[41,[65,69,72]],[43,[67,71,74]],[40,[64,67,71]],[45,[69,72,76]]];
+const MA=[72,74,76,79,77,76,74,72, 74,76,79,81,79,0,76,74, 76,79,83,81,79,76,74,76, 81,0,79,76,72,74,76,0];
+const MB=[77,0,77,76,77,79,81,0, 79,0,79,77,79,81,83,0, 84,83,79,76,79,0,83,84, 81,0,0,0,76,79,81,0];
+function radioTick(){ const c=AU.ctx; if(!c||!AU.radio||!(st.mode==="play"||st.mode==="intro")){ if(c) AU.next=c.currentTime+0.05; return; } const spb=60/152/2;
+  while(AU.next<c.currentTime+0.15){ if(AU.next<c.currentTime) AU.next=c.currentTime+0.02; const s=AU.step, t=AU.next, bar=(s>>3)%4, ch=MCH[bar], k=s%8, part=(s>>5)%2;
+    tone(midi(ch[0]+(k%2?12:0)),0.17,"triangle",0.09,t,AU.music);
+    if(k%2) ch[1].forEach(n=>tone(midi(n),0.12,"triangle",0.018,t,AU.music));
+    const mn=(part?MB:MA)[s%32]; if(mn&&(s>>6)%4!==3){ tone(midi(mn),0.2,"square",0.028,t,AU.music); tone(midi(mn+12),0.15,"triangle",0.012,t,AU.music); }
+    if(k%4===0) tone(60,0.12,"sine",0.16,t,AU.music); if(k===2||k===6) noiseHit(t,1800,0.11,0.06,"bandpass",AU.music); noiseHit(t,8000,0.04,k%2?0.018:0.03,"highpass",AU.music);
     AU.step++; AU.next+=spb; } }
 function audioFrame(){ if(!AU.ctx) return; const c=AU.ctx, now=c.currentTime, play=st.mode==="play";
   const f=42+Math.abs(st.v)*5+st.throttle*12; AU.e1.frequency.setTargetAtTime(f,now,0.05); AU.e2.frequency.setTargetAtTime(f*0.5,now,0.05);
   AU.eF.frequency.setTargetAtTime(350+Math.abs(st.v)*30+st.throttle*300,now,0.05);
   AU.eG.gain.setTargetAtTime(play?0.035+st.throttle*0.03:0,now,0.1);
-  AU.wG.gain.setTargetAtTime((play?0.09:0.03)*st.windS,now,0.2); AU.wF.frequency.setTargetAtTime(380+st.windS*500,now,0.3);
+  AU.wG.gain.setTargetAtTime((play?0.03:0.012)*st.windS,now,0.2); AU.wF.frequency.setTargetAtTime(380+st.windS*500,now,0.3);
   radioTick(); }
 
 // ================= estado y juego =================
@@ -967,7 +972,8 @@ $("againBtn").addEventListener("click",()=>start(st.mission)); $("menuBtn").addE
 $("resumeBtn").addEventListener("click",togglePause); $("quitBtn").addEventListener("click",toMenu); $("pauseBtn").addEventListener("click",togglePause);
 function bindToggle(id,get,set){ const b=$(id); b.setAttribute("aria-pressed",get()); b.addEventListener("click",()=>{ set(!get()); b.setAttribute("aria-pressed",get()); b.blur(); }); }
 bindToggle("sndBtn",()=>AU.on,v=>{ AU.on=v; store("cintru_snd",v?"on":"off"); if(AU.master) AU.master.gain.setTargetAtTime(v?0.8:0,AU.ctx.currentTime,0.05); });
-bindToggle("radioBtn",()=>AU.radio,v=>{ AU.radio=v; store("cintru_radio",v?"on":"off"); if(AU.music){ AU.music.gain.setTargetAtTime(v?0.55:0,AU.ctx.currentTime,0.05); AU.next=AU.ctx.currentTime+0.05; } });
+AU.radio=store("cintru_music")!=="off";
+bindToggle("radioBtn",()=>AU.radio,v=>{ AU.radio=v; store("cintru_music",v?"on":"off"); if(AU.music){ AU.music.gain.setTargetAtTime(v?0.5:0,AU.ctx.currentTime,0.05); AU.next=AU.ctx.currentTime+0.05; } });
 bindToggle("fxBtn",()=>fx,v=>{ fx=v; store("cintru_fx",v?"on":"off"); renderer.shadowMap.enabled=v; scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); resize(); });
 renderer.shadowMap.enabled=fx;
 
