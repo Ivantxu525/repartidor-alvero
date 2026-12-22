@@ -1,4 +1,4 @@
-addEventListener('error',e=>{const b=document.getElementById('bJug');if(b.disabled&&e.message)b.textContent='Este navegador no puede mostrar el 3D'});
+addEventListener('error',e=>{const b=document.getElementById('bJug');if(b.disabled&&e.message){window.FALLO=1;b.style.height='auto';b.style.padding='12px 24px';b.textContent='Este navegador no puede mostrar el 3D. Prueba con Chrome o Safari'}});
 const $=i=>document.getElementById(i),fmt=t=>{t=Math.round(t*10);return`${t/600|0}:${String((t%600)/10|0).padStart(2,'0')}.${t%10}`};
 const tactil=matchMedia('(pointer:coarse)').matches,calma=matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('como').innerHTML=(tactil?[['Girar','Arrastra el pulgar izquierdo por la pantalla'],['Salto','Piedras, troncos y raíces. Gira en el aire para hacer un whip y endereza antes de caer'],['Salvada','Si la bici se va, tira rápido hacia la flecha'],['Turbo','Mantén pulsado. Gasta fuerzas'],['Freno','En las curvas cerradas']]:[['← →','Girar'],['Espacio','Saltar piedras, troncos y raíces. Gira en el aire para hacer un whip y endereza antes de caer'],['Salvada','Si la bici se va, tira rápido hacia la flecha'],['Mayús o ↑','Turbo. Gasta fuerzas'],['↓','Frenar en las curvas cerradas'],['P','Pausa']]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
@@ -153,6 +153,6 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key
 addEventListener('keyup',e=>{delete tec[e.key.length==1?e.key.toLowerCase():e.key];tecl()});addEventListener('blur',()=>{tec={};tecl()});
 function tecl(){ent.g=(tec.ArrowRight||tec.d?1:0)-(tec.ArrowLeft||tec.a?1:0);ent.tur=tec.Shift||tec.ArrowUp||tec.w?1:0;ent.fre=tec.ArrowDown||tec.s?1:0}
 pintaRk();
-{let n=0;for(const c of CARGA)c.then(()=>{n++;if($('bJug').disabled)$('bJug').textContent=`Cargando ${Math.round(n/CARGA.length*100)} %`})}
+{let n=0;for(const c of CARGA)c.then(()=>{n++;if($('bJug').disabled&&!window.FALLO)$('bJug').textContent=`Cargando ${Math.round(n/CARGA.length*100)} %`})}
 listo.then(()=>{J=nuevo();try{dibuja(.016);}catch(e){console.error(e)}$('bJug').disabled=false;$('bJug').textContent='Bajar'});
 requestAnimationFrame(bucle);
