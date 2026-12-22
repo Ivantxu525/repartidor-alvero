@@ -108,6 +108,22 @@ details ul{margin-top:8px}
 .stats span:nth-child(even){text-align:right;font-weight:700}
 .rank{margin:0;padding-left:22px;font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums}
 .rank li.me{color:var(--ambar);font-weight:700}
+.rank2{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.rank2 li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;background:rgba(255,243,230,.06);border-radius:6px;padding:6px 10px;font-size:15px}
+.rank2 li.empty{display:block;background:none;padding:2px 0;font-size:14px;opacity:.8}
+.rank2 .pos{font:400 20px var(--f-poster);text-align:center;color:#fff3e6}
+.rank2 .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank2 .nm small{display:block;font-weight:400;font-size:12px;opacity:.75}
+.rank2 .pt{font:400 18px var(--f-poster);color:var(--ambar)}
+.rank2 li.p1{background:linear-gradient(90deg,rgba(255,200,60,.35),rgba(255,200,60,.08));border:1px solid rgba(255,210,90,.7)}
+.rank2 li.p2{background:linear-gradient(90deg,rgba(210,215,225,.3),rgba(210,215,225,.06));border:1px solid rgba(220,225,235,.55)}
+.rank2 li.p3{background:linear-gradient(90deg,rgba(205,127,50,.35),rgba(205,127,50,.07));border:1px solid rgba(215,140,70,.6)}
+.rank2 li.p1 .pos{color:#ffd24a} .rank2 li.p2 .pos{color:#dfe4ee} .rank2 li.p3 .pos{color:#e09a5a}
+.rank2 li.me{outline:2px solid var(--rosa)}
+.saveBox{display:flex;flex-direction:column;gap:8px;background:rgba(255,79,123,.12);border:1px solid rgba(255,79,123,.5);border-radius:6px;padding:12px}
+.saveBox .r{display:flex;gap:8px} .saveBox input{flex:1;min-width:0;font:600 16px Inter,system-ui,sans-serif;padding:10px 12px;border-radius:4px;border:0;background:#fff3e6;color:#160e22}
+.saveBox .btn{flex:0 0 auto;padding:10px 14px;font-size:17px} .saveMsg{font-size:14px;color:#fff3e6} .saveMsg b{color:var(--ambar)}
+.menuRank{margin-top:2px}
 .note{font-size:12px!important;opacity:.7}
 .pad{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px;z-index:4;align-items:flex-end}
 .pad.l{left:max(14px,env(safe-area-inset-left,0px));flex-wrap:wrap;width:150px;row-gap:10px}
@@ -168,6 +184,7 @@ details ul{margin-top:8px}
     </ul>
     <input id="playerName" type="hidden" value="">
     <div class="missions" id="missions"></div>
+    <div class="menuRank"><span class="eyebrow" id="menuRankLabel">Ranking de repartidores</span><ol class="rank2" id="menuRank"></ol></div>
     <details>
       <summary>Controles</summary>
       <ul>
@@ -188,7 +205,7 @@ details ul{margin-top:8px}
   <div class="card">
     <span class="eyebrow">Pausa</span>
     <h2>Un respiro</h2>
-    <div class="row"><button class="btn" id="resumeBtn">Seguir</button><button class="btn alt" id="quitBtn">Salir al menú</button></div>
+    <div class="row"><button class="btn" id="resumeBtn">Seguir</button><button class="btn" id="finishBtn">Terminar y guardar</button></div><div class="row"><button class="btn alt" id="quitBtn">Salir sin guardar</button></div>
   </div>
 </div>
 
@@ -202,7 +219,8 @@ details ul{margin-top:8px}
       <b id="coupon">ALVERO-0000</b>
       
     </div>
-    <div><span class="eyebrow">Ranking en este dispositivo</span><ol class="rank" id="rank"></ol></div>
+    <div class="saveBox" id="saveBox"><span class="eyebrow">Entra en el ranking</span><div class="r"><input id="rankName" maxlength="16" autocomplete="nickname" placeholder="Tu nombre"><button class="btn" id="saveBtn">Guardar</button></div><div class="saveMsg" id="saveMsg"></div></div>
+    <div><span class="eyebrow" id="rankLabel">Ranking de repartidores</span><ol class="rank2" id="rank"></ol></div>
     <div class="row"><button class="btn" id="againBtn">Otra vez</button><button class="btn alt" id="menuBtn">Menú</button></div>
   </div>
 </div>
@@ -971,6 +989,35 @@ function hud(){ const m=st.mission;
   $("tGrapes").textContent=st.grapes+"/"+grapes.length; if((st.streetT=(st.streetT||0)-1)<=0){ st.streetT=8; const nr=nearestRoad(st.x,st.z,true); $("tStreet").textContent=nr.s&&nr.d<30?nr.s.r.n:"Fuera de calle"; } $("tWind").textContent=Math.round(20+st.windS*50)+" km/h"; $("tSpeed").textContent=Math.round(Math.abs(st.v)*3.6); const tbB=$("bTurbo"); if(tbB){ tbB.classList.toggle("cd",(st.turboCd||0)>0&&!(st.turbo>0)); tbB.classList.toggle("on",st.turbo>0); }
   $("wPath").setAttribute("transform","rotate("+(180-(st.windA-st.h)*180/Math.PI)+")"); mini(); }
 
+// ---------- ranking común (Firebase Firestore por REST; sin configurar, ranking en este dispositivo) ----------
+const RANK_CFG={projectId:"",apiKey:""};
+const RANK=(()=>{ const on=!!(RANK_CFG.projectId&&RANK_CFG.apiKey);
+  const base=on?"https://firestore.googleapis.com/v1/projects/"+RANK_CFG.projectId+"/databases/(default)/documents":"";
+  const BAD=/(puta|puto|mierda|polla|co[ñn]o|joder|cabr[oó]n|gilipoll|maric|zorra|hostia|hijoputa|subnormal|retrasad|nazi|follar|pene|culo)/i;
+  const clean=n=>{ n=String(n||"").replace(/[<>"'`]/g,"").replace(/\s+/g," ").trim().slice(0,16); return BAD.test(n)?"":n; };
+  const num=v=>+(v&&(v.integerValue||v.doubleValue)||0);
+  const local=()=>{ try{ return JSON.parse(store("alvero_rank")||"[]"); }catch(e){ return []; } };
+  async function top(n){ if(!on) return local().slice(0,n);
+    const r=await fetch(base+":runQuery?key="+RANK_CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"ranking"}],orderBy:[{field:{fieldPath:"score"},direction:"DESCENDING"}],limit:n}})});
+    if(!r.ok) throw new Error("ranking "+r.status); const j=await r.json();
+    return j.filter(x=>x.document).map(x=>{ const f=x.document.fields||{}; return {n:(f.name&&f.name.stringValue)||"Repartidor",s:num(f.score),so:num(f.sofas),t:num(f.secs),id:x.document.name}; }); }
+  async function place(score){ if(!on){ return local().filter(r=>r.s>score).length+1; }
+    const r=await fetch(base+":runAggregationQuery?key="+RANK_CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:"ranking"}],where:{fieldFilter:{field:{fieldPath:"score"},op:"GREATER_THAN",value:{integerValue:String(score)}}}},aggregations:[{alias:"n",count:{}}]}})});
+    if(!r.ok) return null; const j=await r.json(); const a=j[0]&&j[0].result&&j[0].result.aggregateFields; return a?num(a.n)+1:null; }
+  async function save(e){ e={n:clean(e.n)||"Repartidor",s:Math.max(0,Math.round(e.s)),so:Math.max(0,e.so|0),t:Math.max(0,Math.round(e.t)),d:Date.now()};
+    if(!on){ const rk=local(); rk.push(e); rk.sort((a,b)=>b.s-a.s); rk.splice(20); store("alvero_rank",JSON.stringify(rk)); return e; }
+    const r=await fetch(base+"/ranking?key="+RANK_CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{name:{stringValue:e.n},score:{integerValue:String(e.s)},sofas:{integerValue:String(e.so)},secs:{integerValue:String(e.t)},t:{timestampValue:new Date().toISOString()}}})});
+    if(!r.ok) throw new Error("guardar "+r.status); const j=await r.json(); e.id=j.name; return e; }
+  return {on,top,place,save,clean}; })();
+const fmtT=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+function rankRows(ol,list,meId){ ol.innerHTML=""; if(!list.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="Todavía nadie. ¡Sé el primero!"; ol.appendChild(li); return; }
+  list.forEach((r,i)=>{ const li=document.createElement("li"); if(i<3) li.className="p"+(i+1); if(meId&&(r.id===meId||r.d===meId)) li.classList.add("me");
+    const pos=document.createElement("b"); pos.className="pos"; pos.textContent=i+1; const nm=document.createElement("span"); nm.className="nm"; nm.textContent=r.n;
+    const pt=document.createElement("span"); pt.className="pt"; pt.textContent=r.s+" pts"; const sub=document.createElement("small"); sub.textContent=r.so+(r.so===1?" sofá":" sofás")+" · "+fmtT(r.t);
+    nm.appendChild(sub); li.append(pos,nm,pt); ol.appendChild(li); }); }
+async function showMenuRank(){ const ol=$("menuRank"); if(!ol) return; $("menuRankLabel").textContent=RANK.on?"Ranking de repartidores":"Ranking en este dispositivo";
+  try{ rankRows(ol,await RANK.top(10)); }catch(e){ ol.innerHTML="<li class='empty'>No se ha podido cargar el ranking.</li>"; } }
+
 // ---------- ranking y menús ----------
 const nameIn=$("playerName"); nameIn.value=store("cintru_name")||""; nameIn.addEventListener("input",()=>store("cintru_name",nameIn.value.trim()));
 const getRank=id=>{ try{ return JSON.parse(store("cintru_rank_"+id)||"[]"); }catch(e){ return []; } };
@@ -980,7 +1027,7 @@ function renderMissions(){ const box=$("missions"); box.innerHTML="";
     b.querySelector(".shop").textContent=m.shop; b.querySelector("h3").textContent=m.title; b.querySelector("p").textContent=m.desc+(m.time?" "+m.time+" s.":"");
     b.querySelector(".best").textContent=best?"Mejor: "+best.s+" puntos ("+best.n+")":"Sin récord todavía";
     b.addEventListener("click",()=>start(m)); box.appendChild(b); }); }
-renderMissions();
+renderMissions(); showMenuRank();
 function showPlayUI(on){ ["hud","mini","speedo"].forEach(id=>$(id).hidden=!on); const touchUI=on&&matchMedia("(hover:none),(pointer:coarse)").matches; $("padL").hidden=$("padR").hidden=!touchUI; }
 function start(m){ audioInit(); st.mission=m; const sh=SHOPS[m.shopKey];
   st.x=sh.spawn.x; st.z=sh.spawn.z; st.h=sh.spawn.h; st.stonesHit=0; st.dodged=0; st.cushions=0; st.delivered=0; st.sofaPts=0; cushions.forEach(c=>{c.on=false;c.m.visible=false;}); st.dodgeCd=0; stones.forEach(s=>{s.on=false;s.m.visible=false;}); st.v=0; st.dx=st.dz=0; st.alat=st.along=0; st.time=m.free?0:m.time; st.meter=100; st.grapes=0; st.hitCd=0; st.elapsed=0; st.bellT=12; st.dusk=0.05; skyT=0;
@@ -994,6 +1041,12 @@ function start(m){ audioInit(); st.mission=m; const sh=SHOPS[m.shopKey];
   $("bnSmall").textContent=m.free?"Modo libre":"Pedido nº 1"; $("bnTitle").textContent=m.title; $("bnSub").textContent=m.free?"Recoge los 12 racimos":m.endless?"Sin límite de tiempo · Muebles Alvero":m.shop;
   const bn=$("banner"); bn.classList.add("show"); clearTimeout(start._t); start._t=setTimeout(()=>bn.classList.remove("show"),2600);
   if(AU.ctx) tone(660,0.15,"triangle",0.12); }
+let endScore=null;
+async function saveScore(){ if(!endScore) return; const inp=$("rankName"), n=RANK.clean(inp.value); if(!n){ $("saveMsg").textContent="Escribe un nombre válido."; inp.focus(); return; }
+  store("alvero_name",n); $("saveBtn").disabled=true; inp.disabled=true; $("saveMsg").textContent="Guardando…";
+  try{ const e=await RANK.save({n,s:endScore.s,so:endScore.so,t:endScore.t}); endScore=null; const pos=await RANK.place(e.s).catch(()=>null); const l=await RANK.top(10);
+    rankRows($("rank"),l,e.id||e.d); const msg=$("saveMsg"); msg.textContent=""; const b=document.createElement("b"); b.textContent=pos?("¡Estás en el puesto "+pos+"!"):"¡Guardado!"; msg.append(b, document.createTextNode(pos===1?" Eres el mejor repartidor de Muebles Alvero.":pos&&pos<=3?" ¡Estás en el podio!":" A ver si subes en la próxima."));
+  }catch(err){ $("saveBtn").disabled=false; inp.disabled=false; $("saveMsg").textContent="No se ha podido guardar. Revisa la conexión y vuelve a probar."; } }
 function finish(ok,why){ st.mode="end"; const m=st.mission; fanfare(ok);
   let score=0; if(m.endless) score=(st.sofaPts||0)+(st.delivered||0)*500+st.grapes*50+(st.cushions||0)*20; else if(ok) score=m.free?Math.max(100,Math.round(3000-st.elapsed*10)):Math.round(st.time*10+st.meter*5+st.grapes*50);
   $("endEyebrow").textContent=m.endless?"Fin del reparto":ok?(m.free?"Paseo completado":"Entrega completada"):"Entrega fallida"; $("endTitle").textContent=m.endless?(st.delivered?(st.delivered===1?"¡1 sofá entregado!":"¡"+st.delivered+" sofás entregados!"):why):ok?m.done:why;
@@ -1001,14 +1054,16 @@ function finish(ok,why){ st.mode="end"; const m=st.mission; fanfare(ok);
   $("endStats").innerHTML=""; rows.forEach(([a,b])=>{ const s1=document.createElement("span"); s1.textContent=a; const s2=document.createElement("span"); s2.textContent=b; $("endStats").append(s1,s2); });
   $("couponBox").hidden=true;
   if(ok&&!m.free){ const ch="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c=""; for(let k=0;k<4;k++) c+=ch[Math.floor(R()*ch.length)]; $("coupon").textContent=m.coupon+"-"+c; $("couponFor").textContent="Cupón para el cliente de Muebles Alvero"; }
-  const rk=getRank(m.id); let me=null; if(ok){ me={n:(nameIn.value.trim()||"Repartidor").slice(0,12),s:score,d:Date.now()}; rk.push(me); rk.sort((a,b)=>b.s-a.s); rk.splice(5); store("cintru_rank_"+m.id,JSON.stringify(rk)); }
-  const ol=$("rank"); ol.innerHTML=""; if(!rk.length){ const li=document.createElement("li"); li.textContent="Todavía no hay entregas completadas."; ol.appendChild(li); }
-  rk.forEach(r=>{ const li=document.createElement("li"); li.textContent=r.n+" · "+r.s+" puntos"; if(me&&r.d===me.d) li.className="me"; ol.appendChild(li); });
+  { const rk=getRank(m.id); if(ok){ rk.push({n:"Repartidor",s:score,d:Date.now()}); rk.sort((a,b)=>b.s-a.s); rk.splice(5); store("cintru_rank_"+m.id,JSON.stringify(rk)); } }
+  endScore={s:score,so:st.delivered||0,t:st.elapsed}; $("rankLabel").textContent=RANK.on?"Ranking de repartidores":"Ranking en este dispositivo";
+  const sb=$("saveBox"); sb.hidden=!(score>0); $("saveBtn").disabled=false; $("rankName").disabled=false; $("rankName").value=store("alvero_name")||""; $("saveMsg").textContent="Escribe tu nombre para guardar tus "+score+" puntos.";
+  const ol=$("rank"); ol.innerHTML="<li class='empty'>Cargando ranking…</li>"; RANK.top(10).then(l=>rankRows(ol,l)).catch(()=>{ ol.innerHTML="<li class='empty'>No se ha podido cargar el ranking.</li>"; });
   $("againBtn").textContent=ok?"Otra vez":"Reintentar"; $("end").hidden=false; $("againBtn").focus(); }
-function toMenu(){ $("introCap").classList.remove("show"); $("callPop").classList.remove("show"); ALB.g.visible=false; st.mode="menu"; ["end","pause"].forEach(id=>$(id).hidden=true); showPlayUI(false); renderMissions(); $("menu").hidden=false; }
+function toMenu(){ $("introCap").classList.remove("show"); $("callPop").classList.remove("show"); ALB.g.visible=false; st.mode="menu"; ["end","pause"].forEach(id=>$(id).hidden=true); showPlayUI(false); renderMissions(); showMenuRank(); $("menu").hidden=false; }
 function togglePause(){ if(st.mode==="play"){ st.mode="pause"; $("pause").hidden=false; $("resumeBtn").focus(); } else if(st.mode==="pause"){ st.mode="play"; $("pause").hidden=true; } }
 $("againBtn").addEventListener("click",()=>start(st.mission)); $("menuBtn").addEventListener("click",toMenu);
-$("resumeBtn").addEventListener("click",togglePause); $("quitBtn").addEventListener("click",toMenu); $("pauseBtn").addEventListener("click",togglePause);
+$("resumeBtn").addEventListener("click",togglePause); $("finishBtn").addEventListener("click",()=>{ if(st.mode!=="pause") return; $("pause").hidden=true; st.mode="play"; finish(st.delivered>0,"Reparto terminado"); });
+$("saveBtn").addEventListener("click",saveScore); $("rankName").addEventListener("keydown",e=>{ e.stopPropagation(); if(e.key==="Enter") saveScore(); }); $("quitBtn").addEventListener("click",toMenu); $("pauseBtn").addEventListener("click",togglePause);
 function bindToggle(id,get,set){ const b=$(id); b.setAttribute("aria-pressed",get()); b.addEventListener("click",()=>{ set(!get()); b.setAttribute("aria-pressed",get()); b.blur(); }); }
 bindToggle("sndBtn",()=>AU.on,v=>{ AU.on=v; store("cintru_snd",v?"on":"off"); if(AU.master) AU.master.gain.setTargetAtTime(v?0.8:0,AU.ctx.currentTime,0.05); });
 AU.radio=store("cintru_music")!=="off";
